@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDF Flashcards Generator</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <h1>📚 PDF to Flashcards</h1>
+
+    <div class="upload-box">
+        <div class="api-key-section">
+            <label for="apiKey">🔑 Gemini API Key</label>
+            <div class="api-key-input-wrapper">
+                <input type="password" id="apiKey" placeholder="Enter your Gemini API key" />
+                <button type="button" id="toggleKey" onclick="toggleApiKeyVisibility()">
+                    👁️
+                </button>
+            </div>
+            <small>Your API key is stored locally in your browser</small>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="file-section">
+            <label for="pdf">📄 Upload PDF</label>
+            <input type="file" id="pdf" accept=".pdf" />
+        </div>
+
+        <button id="btn" onclick="upload()">✨ Generate Flashcards</button>
+        <div id="status"></div>
+    </div>
+
+    <div id="cards"></div>
+
+    <script>
+        // Load API key from localStorage on page load
+        document.addEventListener("DOMContentLoaded", () => {
+            const savedKey = localStorage.getItem("gemini_api_key");
+            if (savedKey) {
+                document.getElementById("apiKey").value = savedKey;
+            }
+        });
+
+        // Save API key to localStorage when changed
+        document
+            .getElementById("apiKey")
+            ?.addEventListener("input", (e) => {
+                localStorage.setItem("gemini_api_key", e.target.value);
+            });
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById("apiKey");
+            const btn = document.getElementById("toggleKey");
+            if (input.type === "password") {
+                input.type = "text";
+                btn.textContent = "🙈";
+            } else {
+                input.type = "password";
+                btn.textContent = "👁️";
+            }
+        }
+
+        function setStatus(message, type = "") {
+            const status = document.getElementById("status");
+            status.textContent = message;
+            status.className = type;
+        }
+
+        async function upload() {
+            const file = document.getElementById("pdf").files[0];
+            const apiKey = document.getElementById("apiKey").value.trim();
+            const cards = document.getElementById("cards");
+            const btn = document.getElementById("btn");
+
+            if (!apiKey) {
+                setStatus("Please enter your Gemini API key", "error");
+                document.getElementById("apiKey").focus();
+                return;
+            }
+
+            if (!file) {
+                setStatus("Please select a PDF file", "error");
+                return;
+            }
+
+            setStatus("⏳ Generating flashcards...", "");
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> Processing...';
+            cards.innerHTML = "";
+
+            const form = new FormData();
+            form.append("file", file);
+            form.append("api_key", apiKey);
+
+            try {
+                const res = await fetch("/upload", {
+                    method: "POST",
+                    body: form,
+                });
+                const data = await res.json();
+
+                if (data.error) {
+                    setStatus("Error: " + data.error, "error");
+                } else if (!data.cards || data.cards.length === 0) {
+                    setStatus("No flashcards generated", "error");
+                } else {
+                    setStatus(
+                        `✅ Generated ${data.cards.length} flashcards!`,
+                        "success"
+                    );
+                    data.cards.forEach((card, i) => {
+                        const cardDiv = document.createElement("div");
+                        cardDiv.className = "card";
+                        cardDiv.style.animationDelay = `${i * 0.1}s`;
+                        cardDiv.innerHTML = `<strong>#${i + 1}</strong><div class="card-content">${escapeHtml(card)}</div>`;
+                        cards.appendChild(cardDiv);
+                    });
+                }
+            } catch (err) {
+                setStatus("Failed: " + err.message, "error");
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = "✨ Generate Flashcards";
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+
+</html>

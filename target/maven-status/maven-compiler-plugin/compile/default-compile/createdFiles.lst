@@ -1,0 +1,5 @@
+com\flashcard\service\FlashcardServiceImpl.class
+com\flashcard\FlashcardApplication.class
+com\flashcard\service\FlashcardService.class
+com\flashcard\controller\FlashcardController.class
+com\flashcard\dto\FlashcardResponse.class
